@@ -1,13 +1,17 @@
 {
   "name": "qm-room-assignments",
   "version": "1.0.0",
-  "description": "",
+  "description": "Little Hotelier automation starter for room-assignment workflows.",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node index.js",
+    "test": "echo \"No tests configured\""
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs"
+  "type": "commonjs",
+  "dependencies": {
+    "puppeteer": "^24.37.5"
+  }
 }
