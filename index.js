@@ -30,23 +30,45 @@ async function login(page, baseUrl, email, password, delayMs) {
   await page.waitForSelector(".nav-tabs", { timeout: 0 });
 }
 
-async function gotoCheckIn(page) {
-  // Keep behavior aligned with your older script but with URL fallback.
-  const checkInTabSelector = ".nav-tabs li:nth-child(2)";
+async function clickTabByText(page, tabText) {
+  return page.evaluate((label) => {
+    const normalizedLabel = label.trim().toLowerCase();
+    const candidates = Array.from(
+      document.querySelectorAll(".nav-tabs a, .nav-tabs li, [role='tab'], a")
+    );
 
-  if (await page.$(checkInTabSelector)) {
-    await page.click(checkInTabSelector);
-  } else {
-    await page.goto("https://app.littlehotelier.com/reports/check_in", {
-      waitUntil: "domcontentloaded",
-      timeout: 0
-    });
+    for (const el of candidates) {
+      const text = (el.textContent || "").trim().toLowerCase();
+      if (text.includes(normalizedLabel)) {
+        el.click();
+        return true;
+      }
+    }
+
+    return false;
+  }, tabText);
+}
+
+async function gotoHousekeeping(page) {
+  // First try clicking the visible Housekeeping tab, then use URL fallbacks.
+  const clicked = await clickTabByText(page, "Housekeeping");
+
+  if (!clicked) {
+    const fallbackUrls = [
+      "https://app.littlehotelier.com/reports/housekeeping",
+      "https://app.littlehotelier.com/reports/house_keeping"
+    ];
+
+    for (const url of fallbackUrls) {
+      await page.goto(url, { waitUntil: "domcontentloaded", timeout: 0 });
+      if (await page.$("table, .report, .housekeeping, body")) break;
+    }
   }
 
   await page.waitForSelector("body", { timeout: 0 });
 }
 
-async function scrapeCheckInRows(page) {
+async function scrapeHousekeepingRows(page) {
   return page.evaluate(() => {
     const table = document.querySelector("table");
     if (!table) return [];
@@ -63,10 +85,10 @@ async function scrapeCheckInRows(page) {
 async function runCustomWorkflow(page, rows) {
   // Placeholder for your new end-step logic.
   // Example ideas:
-  // - assign rooms based on arrival/departure windows
-  // - click into guest details and capture special requests
-  // - export transformed data to CSV/JSON
-  console.log(`Scraped ${rows.length} check-in row(s).`);
+  // - assign rooms based on housekeeping status
+  // - click into room details and capture cleaning notes
+  // - export transformed housekeeping data to CSV/JSON
+  console.log(`Scraped ${rows.length} housekeeping row(s).`);
   if (rows[0]) {
     console.log("First row snapshot:", rows[0]);
   }
@@ -92,8 +114,8 @@ async function main() {
 
   try {
     await login(page, baseUrl, email, password, delayMs);
-    await gotoCheckIn(page);
-    const rows = await scrapeCheckInRows(page);
+    await gotoHousekeeping(page);
+    const rows = await scrapeHousekeepingRows(page);
     await runCustomWorkflow(page, rows);
   } finally {
     await browser.close();

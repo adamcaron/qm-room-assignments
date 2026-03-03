@@ -25,6 +25,6 @@ Optional flags:
 
 - Launches Chromium with Puppeteer
 - Logs into Little Hotelier
-- Navigates to the Check In tab
-- Scrapes visible check-in rows into memory
+- Navigates to the Housekeeping tab
+- Scrapes visible housekeeping rows into memory
 - Runs a placeholder custom workflow (`runCustomWorkflow`) for you to tailor
